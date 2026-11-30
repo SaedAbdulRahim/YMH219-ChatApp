@@ -29,19 +29,27 @@ public class ServerForm : Form
     public ServerForm()
     {
         Text = "YMH219 - TCP Chat Sunucusu (Server)";
-        ClientSize = new Size(780, 520);
-        MinimumSize = new Size(720, 460);
+        ClientSize = new Size(860, 540);
+        MinimumSize = new Size(780, 460);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.FromArgb(245, 247, 250);
         Font = new Font("Segoe UI", 9.5f);
 
-        // --- Üst Kontrol Paneli ---
+        // --- Üst Kontrol Paneli (DPI uyumlu FlowLayout) ---
         var topPanel = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 56,
+            Height = 58,
             BackColor = Color.FromArgb(30, 41, 59),
-            Padding = new Padding(14, 10, 14, 10)
+            Padding = new Padding(12, 10, 12, 10)
+        };
+
+        var topFlow = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Left,
+            AutoSize = true,
+            WrapContents = false,
+            BackColor = Color.Transparent
         };
 
         var lblPort = new Label
@@ -49,7 +57,7 @@ public class ServerForm : Form
             Text = "Port:",
             ForeColor = Color.White,
             AutoSize = true,
-            Location = new Point(14, 18)
+            Margin = new Padding(0, 7, 4, 0)
         };
 
         _numPort = new NumericUpDown
@@ -57,14 +65,14 @@ public class ServerForm : Form
             Minimum = 1024,
             Maximum = 65535,
             Value = 5000,
-            Location = new Point(56, 14),
-            Size = new Size(76, 28)
+            Width = 76,
+            Margin = new Padding(0, 4, 10, 0)
         };
 
-        _btnStart = CreateStyledButton("Sunucuyu Başlat", new Point(144, 12), new Size(132, 32), Color.FromArgb(22, 163, 74));
+        _btnStart = CreateStyledButton("Sunucuyu Başlat", new Size(138, 34), Color.FromArgb(22, 163, 74));
         _btnStart.Click += BtnStart_Click;
 
-        _btnStop = CreateStyledButton("Durdur", new Point(284, 12), new Size(88, 32), Color.FromArgb(220, 38, 38));
+        _btnStop = CreateStyledButton("Durdur", new Size(88, 34), Color.FromArgb(220, 38, 38));
         _btnStop.Enabled = false;
         _btnStop.Click += BtnStop_Click;
 
@@ -74,37 +82,37 @@ public class ServerForm : Form
             ForeColor = Color.FromArgb(248, 113, 113),
             Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
             AutoSize = true,
-            Location = new Point(386, 17)
+            Margin = new Padding(10, 7, 0, 0)
         };
 
-        _btnSpawnClient = CreateStyledButton("+ Yeni İstemci Aç", new Point(620, 12), new Size(144, 32), Color.FromArgb(37, 99, 235));
-        _btnSpawnClient.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        _btnSpawnClient.Click += (_, _) =>
-        {
-            var clientForm = new ClientForm((int)_numPort.Value);
-            clientForm.Show();
-        };
+        topFlow.Controls.AddRange(new Control[] { lblPort, _numPort, _btnStart, _btnStop, _lblStatus });
 
-        topPanel.Controls.AddRange(new Control[]
-        {
-            lblPort, _numPort, _btnStart, _btnStop, _lblStatus, _btnSpawnClient
-        });
+        _btnSpawnClient = CreateStyledButton("+ Yeni İstemci Aç", new Size(148, 34), Color.FromArgb(37, 99, 235));
+        _btnSpawnClient.Dock = DockStyle.Right;
+        _btnSpawnClient.Click += (_, _) => new ClientForm((int)_numPort.Value).Show();
 
-        // --- Alt Duyuru ve Kayıt Paneli ---
-        var bottomPanel = new Panel
+        topPanel.Controls.Add(topFlow);
+        topPanel.Controls.Add(_btnSpawnClient);
+
+        // --- Alt Duyuru ve Kayıt Paneli (DPI uyumlu TableLayout) ---
+        var bottomTable = new TableLayoutPanel
         {
             Dock = DockStyle.Bottom,
-            Height = 50,
+            Height = 52,
+            ColumnCount = 3,
+            RowCount = 1,
             BackColor = Color.FromArgb(226, 232, 240),
-            Padding = new Padding(12, 9, 12, 9)
+            Padding = new Padding(10, 8, 10, 8)
         };
+        bottomTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        bottomTable.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        bottomTable.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
         _txtAnnouncement = new TextBox
         {
             PlaceholderText = "Tüm bağlı istemcilere sunucu duyurusu yazın...",
-            Location = new Point(12, 11),
-            Size = new Size(465, 28),
-            Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 3, 8, 0)
         };
         _txtAnnouncement.KeyDown += async (_, e) =>
         {
@@ -115,16 +123,17 @@ public class ServerForm : Form
             }
         };
 
-        _btnAnnounce = CreateStyledButton("Duyuru Gönder", new Point(486, 9), new Size(126, 31), Color.FromArgb(79, 70, 229));
-        _btnAnnounce.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        _btnAnnounce = CreateStyledButton("Duyuru Gönder", new Size(132, 32), Color.FromArgb(79, 70, 229));
         _btnAnnounce.Enabled = false;
         _btnAnnounce.Click += async (_, _) => await SendAnnouncementAsync();
 
-        _btnSaveLog = CreateStyledButton("Günlüğü Kaydet (.txt)", new Point(620, 9), new Size(146, 31), Color.FromArgb(71, 85, 105));
-        _btnSaveLog.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        _btnSaveLog = CreateStyledButton("Günlüğü Kaydet (.txt)", new Size(158, 32), Color.FromArgb(71, 85, 105));
+        _btnSaveLog.Margin = new Padding(6, 1, 0, 1);
         _btnSaveLog.Click += BtnSaveLog_Click;
 
-        bottomPanel.Controls.AddRange(new Control[] { _txtAnnouncement, _btnAnnounce, _btnSaveLog });
+        bottomTable.Controls.Add(_txtAnnouncement, 0, 0);
+        bottomTable.Controls.Add(_btnAnnounce, 1, 0);
+        bottomTable.Controls.Add(_btnSaveLog, 2, 0);
 
         // --- Orta Bölme: Sol İstemci Listesi + Sağ Günlük ---
         var mainContainer = new Panel
@@ -136,7 +145,7 @@ public class ServerForm : Form
         var leftPanel = new Panel
         {
             Dock = DockStyle.Left,
-            Width = 295,
+            Width = 330,
             Padding = new Padding(0, 0, 10, 0)
         };
 
@@ -157,9 +166,9 @@ public class ServerForm : Form
             GridLines = true,
             BackColor = Color.White
         };
-        _lvClients.Columns.Add("Kullanıcı Adı", 105);
-        _lvClients.Columns.Add("IP:Port", 110);
-        _lvClients.Columns.Add("Saat", 62);
+        _lvClients.Columns.Add("Kullanıcı Adı", 98);
+        _lvClients.Columns.Add("IP:Port", 136);
+        _lvClients.Columns.Add("Saat", 76);
 
         leftPanel.Controls.Add(_lvClients);
         leftPanel.Controls.Add(_lblClientHeader);
@@ -192,7 +201,7 @@ public class ServerForm : Form
         mainContainer.Controls.Add(leftPanel);
 
         Controls.Add(mainContainer);
-        Controls.Add(bottomPanel);
+        Controls.Add(bottomTable);
         Controls.Add(topPanel);
 
         // --- Sunucu olay abonelikleri ---
@@ -353,13 +362,13 @@ public class ServerForm : Form
         _lblStatus.ForeColor = running ? Color.FromArgb(74, 222, 128) : Color.FromArgb(248, 113, 113);
     }
 
-    private static Button CreateStyledButton(string text, Point location, Size size, Color backColor)
+    private static Button CreateStyledButton(string text, Size size, Color backColor)
     {
         var btn = new Button
         {
             Text = text,
-            Location = location,
             Size = size,
+            Margin = new Padding(0, 1, 6, 1),
             FlatStyle = FlatStyle.Flat,
             BackColor = backColor,
             ForeColor = Color.White,

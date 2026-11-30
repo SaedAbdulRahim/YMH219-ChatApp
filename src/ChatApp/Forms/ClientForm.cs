@@ -35,74 +35,85 @@ public class ClientForm : Form
     public ClientForm(int defaultPort = 5000, string? suggestedUsername = null)
     {
         Text = "YMH219 - TCP Chat İstemcisi (Client)";
-        ClientSize = new Size(760, 520);
-        MinimumSize = new Size(700, 450);
+        ClientSize = new Size(840, 540);
+        MinimumSize = new Size(760, 460);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.FromArgb(245, 247, 250);
         Font = new Font("Segoe UI", 9.5f);
 
-        // --- Üst Bağlantı Paneli ---
+        // --- Üst Bağlantı Paneli (DPI uyumlu FlowLayout) ---
         var topPanel = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 84,
+            Height = 86,
             BackColor = Color.FromArgb(30, 41, 59),
-            Padding = new Padding(12, 8, 12, 8)
+            Padding = new Padding(12, 8, 12, 6)
         };
 
-        var lblHost = CreateTopLabel("Sunucu IP:", new Point(12, 14));
+        var row1 = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            Height = 40,
+            WrapContents = false,
+            BackColor = Color.Transparent
+        };
+
+        var lblHost = CreateTopLabel("Sunucu IP:");
         _txtHost = new TextBox
         {
             Text = "127.0.0.1",
-            Location = new Point(84, 11),
-            Size = new Size(105, 26)
+            Width = 108,
+            Margin = new Padding(0, 4, 12, 0)
         };
 
-        var lblPort = CreateTopLabel("Port:", new Point(198, 14));
+        var lblPort = CreateTopLabel("Port:");
         _numPort = new NumericUpDown
         {
             Minimum = 1024,
             Maximum = 65535,
             Value = defaultPort,
-            Location = new Point(236, 11),
-            Size = new Size(68, 26)
+            Width = 72,
+            Margin = new Padding(0, 4, 12, 0)
         };
 
-        var lblUser = CreateTopLabel("Kullanıcı Adı:", new Point(314, 14));
+        var lblUser = CreateTopLabel("Kullanıcı Adı:");
         _txtUsername = new TextBox
         {
             Text = suggestedUsername ?? $"Kullanici{Random.Shared.Next(10, 99)}",
-            Location = new Point(404, 11),
-            Size = new Size(120, 26)
+            Width = 122,
+            Margin = new Padding(0, 4, 12, 0)
         };
 
-        _btnConnect = CreateStyledButton("Bağlan", new Point(534, 9), new Size(96, 30), Color.FromArgb(22, 163, 74));
+        _btnConnect = CreateStyledButton("Bağlan", new Size(96, 32), Color.FromArgb(22, 163, 74));
         _btnConnect.Click += BtnConnect_Click;
 
-        _btnDisconnect = CreateStyledButton("Bağlantıyı Kes", new Point(636, 9), new Size(112, 30), Color.FromArgb(220, 38, 38));
+        _btnDisconnect = CreateStyledButton("Bağlantıyı Kes", new Size(128, 32), Color.FromArgb(220, 38, 38));
         _btnDisconnect.Enabled = false;
         _btnDisconnect.Click += BtnDisconnect_Click;
+
+        row1.Controls.AddRange(new Control[]
+        {
+            lblHost, _txtHost, lblPort, _numPort, lblUser, _txtUsername, _btnConnect, _btnDisconnect
+        });
 
         _lblStatus = new Label
         {
             Text = "● Durum: Bağlı Değil",
             ForeColor = Color.FromArgb(248, 113, 113),
-            Font = new Font("Segoe UI", 9f, FontStyle.Bold),
-            AutoSize = true,
-            Location = new Point(12, 50)
+            Font = new Font("Segoe UI", 9.2f, FontStyle.Bold),
+            Dock = DockStyle.Bottom,
+            Height = 26,
+            TextAlign = ContentAlignment.MiddleLeft
         };
 
-        topPanel.Controls.AddRange(new Control[]
-        {
-            lblHost, _txtHost, lblPort, _numPort, lblUser, _txtUsername,
-            _btnConnect, _btnDisconnect, _lblStatus
-        });
+        topPanel.Controls.Add(_lblStatus);
+        topPanel.Controls.Add(row1);
 
-        // --- Hata Bildirim Bandı (Uygulamayı kapatmadan kullanıcıyı bilgilendirir) ---
+        // --- Hata Bildirim Bandı ---
         _errorBanner = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 34,
+            Height = 36,
             BackColor = Color.FromArgb(254, 226, 226),
             Visible = false,
             Padding = new Padding(12, 6, 12, 6)
@@ -116,11 +127,11 @@ public class ClientForm : Form
         };
         _errorBanner.Controls.Add(_lblErrorBanner);
 
-        // --- Alt Mesaj Gönderme Paneli ---
+        // --- Alt Mesaj Gönderme Paneli (DPI uyumlu TableLayout) ---
         var bottomPanel = new Panel
         {
             Dock = DockStyle.Bottom,
-            Height = 76,
+            Height = 78,
             BackColor = Color.FromArgb(226, 232, 240),
             Padding = new Padding(12, 6, 12, 8)
         };
@@ -128,18 +139,27 @@ public class ClientForm : Form
         _lblTargetInfo = new Label
         {
             Text = "Alıcı: Herkes (Genel Sohbet Odası)",
-            Location = new Point(12, 6),
-            AutoSize = true,
-            Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
+            Dock = DockStyle.Top,
+            Height = 22,
+            Font = new Font("Segoe UI", 9f, FontStyle.Bold),
             ForeColor = Color.FromArgb(51, 65, 85)
         };
+
+        var inputRow = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 3,
+            RowCount = 1
+        };
+        inputRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        inputRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        inputRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
         _txtMessage = new TextBox
         {
             PlaceholderText = "Mesajınızı yazın ve Enter'a veya 'Mesaj Gönder' butonuna basın...",
-            Location = new Point(12, 32),
-            Size = new Size(462, 28),
-            Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top,
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 5, 8, 0),
             Enabled = false
         };
         _txtMessage.KeyDown += async (_, e) =>
@@ -151,19 +171,20 @@ public class ClientForm : Form
             }
         };
 
-        _btnSend = CreateStyledButton("Mesaj Gönder", new Point(482, 30), new Size(124, 32), Color.FromArgb(37, 99, 235));
-        _btnSend.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        _btnSend = CreateStyledButton("Mesaj Gönder", new Size(128, 33), Color.FromArgb(37, 99, 235));
         _btnSend.Enabled = false;
         _btnSend.Click += async (_, _) => await SendCurrentMessageAsync();
 
-        _btnSaveHistory = CreateStyledButton("Geçmişi Kaydet (.txt)", new Point(612, 30), new Size(136, 32), Color.FromArgb(71, 85, 105));
-        _btnSaveHistory.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        _btnSaveHistory = CreateStyledButton("Geçmişi Kaydet (.txt)", new Size(154, 33), Color.FromArgb(71, 85, 105));
+        _btnSaveHistory.Margin = new Padding(6, 2, 0, 1);
         _btnSaveHistory.Click += BtnSaveHistory_Click;
 
-        bottomPanel.Controls.AddRange(new Control[]
-        {
-            _lblTargetInfo, _txtMessage, _btnSend, _btnSaveHistory
-        });
+        inputRow.Controls.Add(_txtMessage, 0, 0);
+        inputRow.Controls.Add(_btnSend, 1, 0);
+        inputRow.Controls.Add(_btnSaveHistory, 2, 0);
+
+        bottomPanel.Controls.Add(inputRow);
+        bottomPanel.Controls.Add(_lblTargetInfo);
 
         // --- Orta Alan: Sol Katılımcı Listesi + Sağ Mesaj Listesi ---
         var mainPanel = new Panel
@@ -175,7 +196,7 @@ public class ClientForm : Form
         var leftPanel = new Panel
         {
             Dock = DockStyle.Left,
-            Width = 195,
+            Width = 205,
             Padding = new Padding(0, 0, 10, 0)
         };
 
@@ -394,14 +415,13 @@ public class ClientForm : Form
             case PacketType.DirectMessage:
                 AppendMessage(
                     $"[{packet.FormattedTime}] [ÖZEL] {packet.Sender} → {packet.Recipient}: {packet.Content}",
-                    Color.FromArgb(126, 34, 206),
-                    boldSender: true);
+                    Color.FromArgb(126, 34, 206));
                 break;
 
             case PacketType.BroadcastMessage:
                 bool isSelf = string.Equals(packet.Sender, _client.Username, StringComparison.OrdinalIgnoreCase);
                 Color msgColor = isSelf ? Color.FromArgb(29, 78, 216) : Color.FromArgb(15, 23, 42);
-                AppendMessage($"[{packet.FormattedTime}] {packet.Sender}: {packet.Content}", msgColor, boldSender: true);
+                AppendMessage($"[{packet.FormattedTime}] {packet.Sender}: {packet.Content}", msgColor);
                 break;
         }
     }
@@ -483,14 +503,11 @@ public class ClientForm : Form
         AppendMessage($"[{DateTime.Now:HH:mm:ss}] [HATA] {singleLine}", Color.FromArgb(185, 28, 28));
     }
 
-    private void AppendMessage(string line, Color color, bool boldSender = false, bool italic = false)
+    private void AppendMessage(string line, Color color, bool italic = false)
     {
         _chatLines.Add(line);
 
-        FontStyle style = FontStyle.Regular;
-        if (boldSender) style |= FontStyle.Regular;
-        if (italic) style |= FontStyle.Italic;
-
+        FontStyle style = italic ? FontStyle.Italic : FontStyle.Regular;
         using var font = new Font("Segoe UI", 9.8f, style);
         _rtbMessages.SelectionStart = _rtbMessages.TextLength;
         _rtbMessages.SelectionLength = 0;
@@ -500,21 +517,21 @@ public class ClientForm : Form
         _rtbMessages.ScrollToCaret();
     }
 
-    private static Label CreateTopLabel(string text, Point location) => new()
+    private static Label CreateTopLabel(string text) => new()
     {
         Text = text,
         ForeColor = Color.White,
         AutoSize = true,
-        Location = location
+        Margin = new Padding(0, 7, 4, 0)
     };
 
-    private static Button CreateStyledButton(string text, Point location, Size size, Color backColor)
+    private static Button CreateStyledButton(string text, Size size, Color backColor)
     {
         var btn = new Button
         {
             Text = text,
-            Location = location,
             Size = size,
+            Margin = new Padding(0, 2, 6, 1),
             FlatStyle = FlatStyle.Flat,
             BackColor = backColor,
             ForeColor = Color.White,
